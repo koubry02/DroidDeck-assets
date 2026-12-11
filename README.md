@@ -22,6 +22,16 @@ The most important artifact is the **FEX guest rootfs** (`fex-rootfs-steam.tar.g
 | **FEX binaries** | x86-64 emulation runtime for ARM64 (built from source) | FEX-Emu/FEX | `fex-binaries.tar.gz` |
 | **FEX install script** | Legacy installer (saved for posterity — never executed at runtime) | FEX-Emu/FEX | `InstallFEX.py` |
 | **FEX guest rootfs** | Pre-baked x86_64 rootfs with Steam + Wine 11.x + Vulkan + Wayland | FEX squashfs + apt + WineHQ | `fex-rootfs-steam.tar.gz` |
+| **VirGL renderer (Android)** | ARM64 Android VirGL renderer package for the Switchroot Tegra X1 runtime | Pinned Termux package `virglrenderer-android` 1.3.0-1 | `virglrenderer-android_1.3.0-1_aarch64.deb` |
+
+### VirGL Renderer (Android)
+
+The workflow publishes the pinned ARM64 Debian package
+`virglrenderer-android_1.3.0-1_aarch64.deb` for the Switchroot Tegra X1 runtime.
+Its SHA256 is recorded in `manifest.json`, and the package is attached to each
+release when available. The build job downloads it from a Termux mirror and
+verifies the pinned digest before publishing; a mirror or checksum failure must
+fail the job rather than publish an unverified package.
 
 ### FEX Guest Rootfs Details
 
@@ -67,9 +77,9 @@ The `fex-rootfs-steam.tar.gz` tarball is the key runtime asset. It contains:
        Builds FEX natively on ARM64 hardware. FEX only supports AArch64
        hosts (x86_64 builds require `-DENABLE_X86_HOST_DEBUG=True`, which
        is CI-only and not production-safe), so an ARM runner is mandatory.
-  4. **Gatherer**: Merges artifacts from both jobs, computes SHA256 checksums,
-     generates `manifest.json`, creates a dated GitHub Release, and commits
-     the updated manifest back to the repo.
+  4. **Gatherer**: Merges artifacts from all build jobs, including the pinned
+     Android VirGL package, computes SHA256 checksums, generates `manifest.json`,
+     creates a dated GitHub Release, and commits the updated manifest back to the repo.
 
 ### FEX Source Build Details
 
