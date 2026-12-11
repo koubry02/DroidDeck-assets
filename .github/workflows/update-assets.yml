@@ -815,6 +815,7 @@ jobs:
               InstallFEX.py)           echo "sha_fex=$sha" >> "$GITHUB_OUTPUT" ;;
               fex-rootfs-steam.tar.gz) echo "sha_fex_rootfs_steam=$sha" >> "$GITHUB_OUTPUT" ;;
               libfexcore.tar.gz)       echo "sha_libfexcore=$sha" >> "$GITHUB_OUTPUT" ;;
+              virglrenderer-android_1.3.0-1_aarch64.deb) echo "sha_virgl=$sha" >> "$GITHUB_OUTPUT" ;;
             esac
           done
 
@@ -860,6 +861,8 @@ jobs:
             --arg sha_fex          "${{ steps.checksums.outputs.sha_fex }}" \
             --arg sha_fex_rootfs   "${{ steps.checksums.outputs.sha_fex_rootfs_steam }}" \
             --arg sha_libfexcore   "${{ steps.checksums.outputs.sha_libfexcore }}" \
+            --arg virgl_url       "${BASE_URL}/virglrenderer-android_1.3.0-1_aarch64.deb" \\
+            --arg sha_virgl       "${{ steps.checksums.outputs.sha_virgl }}" \\
             '. + { updated_at: $ts }
              + (if ($sha_dxvk         | length > 0) then { dxvk:             { version: $dxvk_ver,       asset: "dxvk.tar.gz",             url: $dxvk_url,       sha256: $sha_dxvk         } } else {} end)
              + (if ($sha_vkd3d        | length > 0) then { vkd3d:            { version: $vkd3d_ver,      asset: "vkd3d-proton.tar.gz",     url: $vkd3d_url,      sha256: $sha_vkd3d        } } else {} end)
@@ -867,6 +870,7 @@ jobs:
              + (if ($sha_fex          | length > 0) then { fex:              { version: $fex_ver,        asset: "InstallFEX.py",           url: $fex_url,        sha256: $sha_fex          } } else {} end)
              + (if ($sha_fex_rootfs   | length > 0) then { fex_rootfs_steam: { version: $fex_rootfs_ver, asset: "fex-rootfs-steam.tar.gz", url: $fex_rootfs_url, sha256: $sha_fex_rootfs   } } else {} end)
              + (if ($sha_libfexcore   | length > 0) then { libfexcore:       { version: $fex_lib_ver,    asset: "libfexcore.tar.gz",       url: $fex_lib_url,    sha256: $sha_libfexcore   } } else {} end)
+             + (if ($sha_virgl        | length > 0) then { virglrenderer:    { version: "1.3.0-1", asset: "virglrenderer-android_1.3.0-1_aarch64.deb", url: $virgl_url, sha256: $sha_virgl } } else {} end)
             ' > manifest.json.new
           mv manifest.json.new manifest.json
 
@@ -898,7 +902,8 @@ jobs:
           | Turnip | ${{ needs.resolve-versions.outputs.turnip_version }} |
           | InstallFEX.py | ${{ needs.resolve-versions.outputs.fex_version }} |
           | FEX rootfs (Steam) | ${{ needs.resolve-versions.outputs.fex_rootfs_version }} |
-          | libFEXCore (Android) | ${{ needs.resolve-versions.outputs.fex_lib_version }} |" \
+          | libFEXCore (Android) | ${{ needs.resolve-versions.outputs.fex_lib_version }} |
+          | VirGL renderer (Android/ARM64) | 1.3.0-1 |" \
             "${ASSETS[@]}" \
             manifest.json
 
