@@ -686,7 +686,35 @@ jobs:
           compression-level: 0
 
   # ═══════════════════════════════════════════════════════════════════════════
-  # Job 5 — Gather, checksum, manifest, release
+  # Job 5 — Fetch the pinned Android VirGL package for the Tegra runtime
+  # ═══════════════════════════════════════════════════════════════════════════
+  build-virgl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify VirGL package
+        run: |
+          set -euo pipefail
+          package=virglrenderer-android_1.3.0-1_aarch64.deb
+          digest=f1a7297bc0edf701b2955fcc9ba679707e092e1b78d9f1d620ba9e4567aa0c5b
+          primary="https://mirrors.qlu.edu.cn/termux/apt/termux-main/pool/main/v/virglrenderer-android/$package"
+          fallback="https://mirrors.ravidwivedi.in/termux/apt/termux-main/pool/main/v/virglrenderer-android/$package"
+          mkdir -p assets
+          if ! curl -fsSL --retry 2 --retry-all-errors --connect-timeout 20 -o "assets/$package" "$primary"; then
+            echo "Primary Termux mirror unavailable; trying fallback." >&2
+            curl -fsSL --retry 2 --retry-all-errors --connect-timeout 20 -o "assets/$package" "$fallback"
+          fi
+          printf '%s  %s\n' "$digest" "assets/$package" | sha256sum -c -
+
+      - name: Upload VirGL package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: virgl-package
+          path: assets/virglrenderer-android_1.3.0-1_aarch64.deb
+          retention-days: 1
+          compression-level: 0
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Job 6 — Gather, checksum, manifest, release
   #   Runs when ANY build job succeeded. Downloads only the artifacts from
   #   successful build jobs, then BACKFILLS unchanged assets from the previous
   #   release so the new release is always a full, self-contained snapshot.
@@ -694,8 +722,8 @@ jobs:
   #   are preserved, not wiped.
   # ═══════════════════════════════════════════════════════════════════════════
   release:
-    needs: [resolve-versions, build-host-assets, build-guest-rootfs, build-fex, build-libfexcore]
-    if: ${{ always() && (needs.build-host-assets.result == 'success' || needs.build-guest-rootfs.result == 'success' || needs.build-fex.result == 'success' || needs.build-libfexcore.result == 'success') }}
+    needs: [resolve-versions, build-host-assets, build-guest-rootfs, build-fex, build-libfexcore, build-virgl]
+    if: ${{ always() && (needs.build-host-assets.result == 'success' || needs.build-guest-rootfs.result == 'success' || needs.build-fex.result == 'success' || needs.build-libfexcore.result == 'success' || needs.build-virgl.result == 'success') }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -729,6 +757,14 @@ jobs:
           name: libfexcore
           path: assets/
 
+      # ── Download pinned Android VirGL package ──
+      - name: Download VirGL package
+        if: needs.build-virgl.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: virgl-package
+          path: assets/
+
       # ── Backfill missing assets from the previous release ──
       # Without this step, partial-rebuild releases would be missing the
       # unchanged components, and manifest URLs pointing at the new tag
@@ -749,7 +785,8 @@ jobs:
           for asset in dxvk.tar.gz vkd3d-proton.tar.gz \
                        turnip.tar.gz InstallFEX.py \
                        fex-rootfs-steam.tar.gz \
-                       libfexcore.tar.gz; do
+                       libfexcore.tar.gz \
+                       virglrenderer-android_1.3.0-1_aarch64.deb; do
             if [ ! -f "assets/$asset" ]; then
               echo "  - backfilling $asset"
               gh release download "$PREV_TAG" --pattern "$asset" --dir assets/ 2>/dev/null || \
